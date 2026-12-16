@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Career Assistant</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Career Assistant</h1>
+    <p>Explore job openings, prepare for interviews, and draft cover letters.</p>
+  </header>
+
+  <div id="error" class="error hidden"></div>
+
+  <main>
+    <aside>
+      <nav class="tabs">
+        <button data-tab="vacancies" class="active">Jobs</button>
+        <button data-tab="resume">Resume</button>
+      </nav>
+      <section id="tab-vacancies" class="tab"><ul id="vacancies" class="list"></ul></section>
+      <section id="tab-resume" class="tab hidden"><pre id="resume"></pre></section>
+    </aside>
+
+    <section class="chat">
+      <div id="messages" class="messages">
+        <div class="hint">
+          <p>Paste a job description, select a job on the left, or try a question below.</p>
+          <button class="prompt">What should I highlight when moving from backend development into AI engineering?</button>
+          <button class="prompt">How can I negotiate a higher starting salary?</button>
+          <button class="prompt">Ask me a technical interview question about RAG.</button>
+        </div>
+      </div>
+      <form id="chat-form">
+        <textarea id="input" rows="3" placeholder="Type a message or paste a job description… Enter to send, Shift+Enter for a new line."></textarea>
+        <button type="submit" id="send">Send</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "career-assistant",
+  "private": true,
+  "scripts": {
+    "dev": "node --watch preview.mjs",
+    "start": "node preview.mjs"
+  },
+  "engines": { "node": ">=22" }
+}
