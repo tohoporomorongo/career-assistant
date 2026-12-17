@@ -1,10 +1,11 @@
 import json
-from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
+from ..config import DATA_DIR
+
 router = APIRouter(prefix="/api/vacancies", tags=["vacancies"])
-VACANCIES_FILE = Path(__file__).resolve().parent.parent / "data" / "vacancies.json"
+VACANCIES_FILE = DATA_DIR / "vacancies.json"
 CURRENCY_SYMBOLS = {"AUD": "A$", "USD": "US$", "EUR": "€"}
 
 

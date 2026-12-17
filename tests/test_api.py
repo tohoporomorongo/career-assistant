@@ -7,7 +7,8 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 with patch.dict(os.environ, OPENAI_API_KEY="test-only"):
-    from app.main import app, client
+    from app.main import app
+    from app.llm import client
 
 
 class ApiTests(unittest.TestCase):
