@@ -39,6 +39,12 @@ Chat limits live in `app/config.py`. Each message gets up to five steps with 1,0
 
 Register tools in `app/agents/tools.py` by pairing the Python handler with its Pydantic input model. The function name, docstring and model generate the tool definition. Only registered handlers can run.
 
+## System prompts
+
+Edit [chat.md](app/prompts/chat.md) to change how the agent searches and responds.
+Edit [analysis.md](app/prompts/analysis.md) to change how the assistant compares a job with the resume.
+The API reads both files at startup. Restart FastAPI after editing either file.
+
 ## Development
 
 Run `uv run python -m unittest discover -s tests` to check the API with mocked model responses.

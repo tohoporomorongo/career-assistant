@@ -12,6 +12,7 @@ with patch.dict(os.environ, OPENAI_API_KEY="test-only"):
     from app.agents.chat import chat_client
     from app.dependencies import get_resume_text
     from app.llm import client
+    from app.prompts import ANALYSIS_INSTRUCTIONS, CHAT_INSTRUCTIONS
     from app.schemas.analysis import VacancyAnalysis
 
 
@@ -51,6 +52,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), result.model_dump())
         self.assertIs(parse.call_args.kwargs["text_format"], VacancyAnalysis)
+        self.assertEqual(parse.call_args.kwargs["instructions"], ANALYSIS_INSTRUCTIONS)
         self.assertEqual(json.loads(parse.call_args.kwargs["input"]), {
             "vacancy": "Python job", "resume": "Python developer",
         })
@@ -74,6 +76,7 @@ class ApiTests(unittest.TestCase):
         response = self.api.post("/api/chat", json={"messages": messages})
         self.assertTrue(response.headers["content-type"].startswith("text/event-stream"))
         self.assertTrue(create.call_args.kwargs["stream"])
+        self.assertEqual(create.call_args.kwargs["instructions"], CHAT_INSTRUCTIONS)
         self.assertEqual(create.call_args.kwargs["input"], messages)
         events = [json.loads(line.removeprefix("data: ")) for line in response.iter_lines() if line]
         self.assertEqual(events, [
