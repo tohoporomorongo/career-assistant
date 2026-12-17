@@ -56,6 +56,20 @@ aside, .chat {
 .job:hover { background: #f4f5f7; }
 .job .title { display: block; font-weight: 600; }
 .job .meta { display: block; color: #6b6b70; font-size: 13px; margin-top: 2px; }
+.job-actions:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
+.job-actions button {
+  border: none; background: #eef1ff; color: #3b5bdb; cursor: pointer;
+  padding: 6px 10px; border-radius: 8px; font-size: 13px;
+}
+.job-actions button:hover:enabled { background: #dce4ff; }
+.job-actions button:disabled { background: #f4f5f7; color: #6b6b70; cursor: not-allowed; }
+.comparison:not(:empty) {
+  flex-basis: 100%; padding: 12px; border-radius: 10px; background: #f4f5f7;
+  font-size: 14px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.comparison strong { display: block; color: #3049b5; margin-bottom: 6px; }
+.comparison p, .comparison ul { margin: 4px 0 8px; }
+.comparison ul { padding-left: 18px; }
 
 .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }

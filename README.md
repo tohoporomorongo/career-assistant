@@ -17,7 +17,7 @@ Set `OPENAI_API_KEY` in your local `.env`. To change models, set `MODEL` to a mo
 uv run uvicorn app.main:app --reload
 ```
 
-Open [Career Assistant](http://127.0.0.1:8000). Selecting a job puts the description in the message box. Review the draft before sending it. Each request sends the conversation so far to OpenAI. Reloading the page clears the browser's chat history.
+Open [Career Assistant](http://127.0.0.1:8000). Select a job to reveal its actions. Choose **Discuss in chat** to put the description in the message box. Review the draft before sending it. Each request sends the conversation so far to OpenAI. Reloading the page clears the browser's chat history.
 
 ## Browse offline
 

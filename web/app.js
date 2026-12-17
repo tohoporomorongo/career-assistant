@@ -53,6 +53,36 @@ async function openVacancy(id) {
   }
 }
 
+async function compareVacancy(id, button, result) {
+  button.disabled = true;
+  button.textContent = "Comparing…";
+  result.replaceChildren();
+  try {
+    const job = await getJson(`/vacancies/${id}`);
+    const res = await fetch(API + "/vacancies/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: job.text }),
+    });
+    if (!res.ok) {
+      const error = await res.json().catch(() => null);
+      throw new Error(typeof error?.detail === "string" ? error.detail : "Comparison failed. Please try again.");
+    }
+    const { match, skills } = await res.json();
+    const list = items => items.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+    result.innerHTML = `
+      <strong>${escapeHtml(match.score)}/100 resume match</strong>
+      ${skills.length ? `<p>Required skills: ${escapeHtml(skills.join(", "))}</p>` : ""}
+      ${match.strengths.length ? `<b>Strengths</b><ul>${list(match.strengths)}</ul>` : ""}
+      ${match.gaps.length ? `<b>Gaps</b><ul>${list(match.gaps)}</ul>` : ""}`;
+  } catch (error) {
+    result.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Compare with resume";
+  }
+}
+
 async function loadVacancies() {
   try {
     const list = await getJson("/vacancies");
@@ -63,7 +93,29 @@ async function loadVacancies() {
           <span class="title">#${job.id} ${escapeHtml(job.title)}</span>
           <span class="meta">${escapeHtml(job.company)} · ${escapeHtml(job.salary)} · ${escapeHtml(job.format)} · ${escapeHtml(job.city)}</span>
         </button>`;
-      li.querySelector("button").onclick = () => openVacancy(job.id);
+      const toggle = li.querySelector(".job");
+      if (preview) {
+        toggle.onclick = () => openVacancy(job.id);
+      } else {
+        const actions = document.createElement("div");
+        actions.className = "job-actions";
+        actions.id = `actions-${job.id}`;
+        actions.hidden = true;
+        actions.innerHTML = `
+          <button type="button" data-act="compare">Compare with resume</button>
+          <button type="button" data-act="ask">Discuss in chat</button>
+          <div class="comparison" aria-live="polite"></div>`;
+        toggle.setAttribute("aria-controls", actions.id);
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.onclick = () => {
+          actions.hidden = !actions.hidden;
+          toggle.setAttribute("aria-expanded", String(!actions.hidden));
+        };
+        const compare = actions.querySelector('[data-act="compare"]');
+        compare.onclick = () => compareVacancy(job.id, compare, actions.querySelector(".comparison"));
+        actions.querySelector('[data-act="ask"]').onclick = () => openVacancy(job.id);
+        li.appendChild(actions);
+      }
       $("vacancies").appendChild(li);
     }
   } catch (error) {
