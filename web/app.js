@@ -170,11 +170,9 @@ if (preview) {
   document.querySelector(".hint").textContent =
     "Select a job on the left to read the description. Start FastAPI to chat about a job.";
   $("chat-form").remove();
-  getJson("/resume")
-    .then(({ text }) => { $("resume").textContent = text; })
-    .catch(error => showError(error.message));
-} else {
-  document.querySelector('[data-tab="resume"]').remove();
-  $("tab-resume").remove();
 }
+
+getJson("/resume")
+  .then(({ text }) => { $("resume").textContent = text; })
+  .catch(error => showError(error.message));
 loadVacancies();

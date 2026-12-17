@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -15,6 +16,12 @@ class ApiTests(unittest.TestCase):
     def setUp(self):
         self.api = TestClient(app)
         self.addCleanup(self.api.close)
+
+    def test_resume(self):
+        response = self.api.get("/api/resume")
+        self.assertEqual(response.status_code, 200)
+        resume = Path(__file__).resolve().parent.parent / "data" / "resume.md"
+        self.assertEqual(response.json(), {"text": resume.read_text(encoding="utf-8")})
 
     def test_vacancy_cards_and_details(self):
         cards = self.api.get("/api/vacancies").json()

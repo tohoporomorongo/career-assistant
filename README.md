@@ -27,6 +27,7 @@ With Node.js 22+, run `npm start` to browse the job listings and sample resume w
 
 - FastAPI serves the browser client from `web/`. The client reads server-sent events from `POST /api/chat` and renders each text fragment as it arrives.
 - `GET /api/vacancies` returns compact job cards. `GET /api/vacancies/{id}` returns the full posting.
+- `GET /api/resume` returns the contents of `data/resume.md` in the `text` field for the Resume tab.
 - The 30 fictional listings in `data/vacancies.json` use annual AUD ranges and monthly USD or EUR ranges. The sample resume and interview notes are separate files. Chat only sees content you send.
 
 ## Development
