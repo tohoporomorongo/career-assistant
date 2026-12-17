@@ -17,7 +17,7 @@ Set `OPENAI_API_KEY` in your local `.env`. To change models, set `MODEL` to a mo
 uv run uvicorn app.main:app --reload
 ```
 
-Open [Career Assistant](http://127.0.0.1:8000). Selecting a job puts its description in the message box. Review the draft before sending it. Each request sends the conversation so far to OpenAI. Reloading the page clears the browser's chat history.
+Open [Career Assistant](http://127.0.0.1:8000). Selecting a job puts the description in the message box. Review the draft before sending it. Each request sends the conversation so far to OpenAI. Reloading the page clears the browser's chat history.
 
 ## Browse offline
 
@@ -28,6 +28,7 @@ With Node.js 22+, run `npm start` to browse the job listings and sample resume w
 - FastAPI serves the browser client from `web/`. The client reads server-sent events from `POST /api/chat` and renders each text fragment as it arrives.
 - `GET /api/vacancies` returns compact job cards. `GET /api/vacancies/{id}` returns the full posting.
 - `GET /api/resume` returns the contents of `data/resume.md` in the `text` field for the Resume tab.
+- `POST /api/vacancies/analyze` accepts `{"text": "Job description"}`. It sends the job description and the full contents of `data/resume.md` to OpenAI and returns job details, a match score from 0 to 100, strengths, and gaps.
 - The 30 fictional listings in `data/vacancies.json` use annual AUD ranges and monthly USD or EUR ranges. The sample resume and interview notes are separate files. Chat only sees content you send.
 
 ## Development

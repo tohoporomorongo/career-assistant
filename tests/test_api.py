@@ -9,7 +9,9 @@ from fastapi.testclient import TestClient
 
 with patch.dict(os.environ, OPENAI_API_KEY="test-only"):
     from app.main import app
+    from app.dependencies import get_resume_text
     from app.llm import client
+    from app.schemas.analysis import VacancyAnalysis
 
 
 class ApiTests(unittest.TestCase):
@@ -33,6 +35,32 @@ class ApiTests(unittest.TestCase):
             self.assertTrue(full["text"])
             self.assertTrue(card["salary"].endswith("/" + full["salary_period"]))
         self.assertEqual(self.api.get("/api/vacancies/-1").status_code, 404)
+
+    @patch.object(client.responses, "parse")
+    def test_analyze_vacancy(self, parse):
+        app.dependency_overrides[get_resume_text] = lambda: "Python developer"
+        self.addCleanup(app.dependency_overrides.pop, get_resume_text)
+        result = VacancyAnalysis(
+            title="Backend Developer", company="Example", skills=["Python"],
+            salary_from=None, salary_to=None, currency=None, format=None,
+            match={"score": 90, "strengths": ["Python"], "gaps": []},
+        )
+        parse.return_value = SimpleNamespace(status="completed", output_parsed=result)
+        response = self.api.post("/api/vacancies/analyze", json={"text": "Python job"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), result.model_dump())
+        self.assertIs(parse.call_args.kwargs["text_format"], VacancyAnalysis)
+        self.assertEqual(json.loads(parse.call_args.kwargs["input"]), {
+            "vacancy": "Python job", "resume": "Python developer",
+        })
+
+    @patch.object(client.responses, "parse")
+    def test_analysis_rejects_blank_text_and_missing_output(self, parse):
+        path = "/api/vacancies/analyze"
+        self.assertEqual(self.api.post(path, json={"text": "  "}).status_code, 422)
+        parse.assert_not_called()
+        parse.return_value = SimpleNamespace(status="completed", output_parsed=None)
+        self.assertEqual(self.api.post(path, json={"text": "Python job"}).status_code, 502)
 
     @patch.object(client.responses, "create")
     def test_chat_stream(self, create):
