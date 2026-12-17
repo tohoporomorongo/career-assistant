@@ -1,48 +1,39 @@
+import asyncio
 import json
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 
+import httpx
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
-from openai import OpenAIError
+from openai import APITimeoutError, OpenAIError
 
-from ..llm import MODEL, client
+from ..agents.chat import run_agent
+from ..config import TIMEOUT_SECONDS
 from ..schemas.chat import ChatRequest
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
-
-INSTRUCTIONS = """You are a career assistant for software developers.
-Help them find jobs in tech, analyze job postings, prepare for interviews, and write cover letters.
-Respond in English. Keep your answers brief and to the point."""
 
 
 def event(data: dict) -> str:
     return f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def stream_chat(req: ChatRequest) -> Iterator[str]:
+async def stream_chat(req: ChatRequest) -> AsyncIterator[str]:
     try:
-        with client.responses.create(
-            model=MODEL,
-            instructions=INSTRUCTIONS,
-            input=[message.model_dump() for message in req.messages],
-            max_output_tokens=1024,
-            stream=True,
-        ) as stream:
-            # Forward each text delta to the browser as a separate SSE event.
-            for chunk in stream:
-                if chunk.type in ("response.output_text.delta", "response.refusal.delta"):
-                    yield event({"type": "text", "text": chunk.delta})
-                elif chunk.type == "response.completed":
-                    break
-                elif chunk.type in ("response.incomplete", "response.failed", "error"):
-                    yield event({"type": "error", "message": "The response could not be completed."})
-                    break
-    except OpenAIError:
+        async with asyncio.timeout(TIMEOUT_SECONDS):
+            async for text in run_agent(req):
+                yield event({"type": "text", "text": text})
+    except (TimeoutError, APITimeoutError):
+        yield event({"type": "error", "message": "The chat request timed out. Please try again."})
+    except (OpenAIError, httpx.TransportError):
         yield event({"type": "error", "message": "The OpenAI request failed."})
-
+    except (OSError, json.JSONDecodeError):
+        yield event({"type": "error", "message": "Could not load the job catalog."})
+    except RuntimeError:
+        yield event({"type": "error", "message": "The response could not be completed."})
     yield event({"type": "done"})
 
 
 @router.post("")
-def chat(req: ChatRequest):
+async def chat(req: ChatRequest):
     return StreamingResponse(stream_chat(req), media_type="text/event-stream")

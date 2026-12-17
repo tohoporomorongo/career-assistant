@@ -29,7 +29,15 @@ With Node.js 22+, run `npm start` to browse the job listings and sample resume w
 - `GET /api/vacancies` returns compact job cards. `GET /api/vacancies/{id}` returns the full posting.
 - `GET /api/resume` returns the contents of `data/resume.md` in the `text` field for the Resume tab.
 - `POST /api/vacancies/analyze` accepts `{"text": "Job description"}`. It sends the job description and the full contents of `data/resume.md` to OpenAI and returns job details, a match score from 0 to 100, strengths, and gaps.
-- The 30 fictional listings in `data/vacancies.json` use annual AUD ranges and monthly USD or EUR ranges. The sample resume and interview notes are separate files. Chat only sees content you send.
+- The 30 fictional listings in `data/vacancies.json` use annual AUD ranges and monthly USD or EUR ranges. The sample resume and interview notes are separate files. When the chat agent searches the catalog, matching job cards are also sent to OpenAI. The agent cannot read the resume or interview notes.
+
+## Search jobs in chat
+
+Try “Find remote Node.js jobs starting at A$130,000 per year.” The model chooses filters and Python checks the local catalog. A salary range matches any overlapping offer, including the endpoints. A starting salary constraint checks the advertised lower bound. Monthly and yearly amounts are compared in the same currency without exchange-rate conversions.
+
+Chat limits live in `app/config.py`. Each message gets up to five steps with 1,024 output tokens per step. The fifth step is reserved for the final answer. Two retries are shared across all steps for transient connection and HTTP errors when opening a stream. A single 30-second deadline covers the entire exchange. Interrupted streams are never replayed.
+
+Register tools in `app/agents/tools.py` by pairing the Python handler with its Pydantic input model. The function name, docstring and model generate the tool definition. Only registered handlers can run.
 
 ## Development
 
