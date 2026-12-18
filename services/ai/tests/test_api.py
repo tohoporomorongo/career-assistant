@@ -1,7 +1,6 @@
 import json
 import os
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -20,23 +19,6 @@ class ApiTests(unittest.TestCase):
     def setUp(self):
         self.api = TestClient(app)
         self.addCleanup(self.api.close)
-
-    def test_resume(self):
-        response = self.api.get("/api/resume")
-        self.assertEqual(response.status_code, 200)
-        resume = Path(__file__).resolve().parent.parent / "data" / "resume.md"
-        self.assertEqual(response.json(), {"text": resume.read_text(encoding="utf-8")})
-
-    def test_vacancy_cards_and_details(self):
-        cards = self.api.get("/api/vacancies").json()
-        self.assertTrue(cards)
-        for card in cards:
-            self.assertEqual(set(card), {"id", "title", "company", "city", "format", "salary"})
-            full = self.api.get(f"/api/vacancies/{card['id']}").json()
-            self.assertEqual(full["title"], card["title"])
-            self.assertTrue(full["text"])
-            self.assertTrue(card["salary"].endswith("/" + full["salary_period"]))
-        self.assertEqual(self.api.get("/api/vacancies/-1").status_code, 404)
 
     @patch.object(client.responses, "parse")
     def test_analyze_vacancy(self, parse):

@@ -4,26 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from openai import OpenAIError
 from pydantic import ValidationError
 
-from ..catalog import load_vacancies, vacancy_card
 from ..dependencies import get_resume_text
 from ..llm import MODEL, client
 from ..prompts import ANALYSIS_INSTRUCTIONS
 from ..schemas.analysis import AnalyzeRequest, VacancyAnalysis
 
 router = APIRouter(prefix="/api/vacancies", tags=["vacancies"])
-
-
-@router.get("")
-def get_vacancies():
-    return [vacancy_card(v) for v in load_vacancies()]
-
-
-@router.get("/{vacancy_id}")
-def get_vacancy(vacancy_id: int):
-    for vacancy in load_vacancies():
-        if vacancy["id"] == vacancy_id:
-            return vacancy
-    raise HTTPException(status_code=404, detail="Vacancy not found")
 
 
 @router.post("/analyze")

@@ -1,9 +1,17 @@
 {
   "name": "career-assistant",
   "private": true,
+  "workspaces": [
+    "services/api"
+  ],
   "scripts": {
-    "dev": "node --watch preview.mjs",
-    "start": "node preview.mjs"
-  },
-  "engines": { "node": ">=22" }
+    "dev": "npm run dev --workspace services/api",
+    "api": "npm run api --workspace services/api",
+    "start": "npm run start --workspace services/api",
+    "build": "npm run build --workspace services/api",
+    "typecheck": "npm run typecheck --workspace services/api",
+    "test": "npm run test --workspace services/api",
+    "format": "npm run format --workspace services/api",
+    "format:check": "npm run format:check --workspace services/api"
+  }
 }

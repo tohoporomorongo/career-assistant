@@ -1,0 +1,24 @@
+{
+  "name": "@career-assistant/api",
+  "private": true,
+  "scripts": {
+    "dev": "node --import tsx src/start.ts --with-ai",
+    "api": "node --import tsx src/start.ts",
+    "start": "node --import tsx src/start.ts --preview",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "format": "prettier --write src tests/*.test.ts",
+    "format:check": "prettier --check src tests/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "5.9"
+  },
+  "type": "module"
+}

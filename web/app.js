@@ -220,7 +220,7 @@ document.querySelectorAll(".prompt").forEach((b) => (b.onclick = () => send(b.te
 if (preview) {
   document.querySelector("header p").textContent = "Local job preview";
   document.querySelector(".hint").textContent =
-    "Select a job on the left to read the description. Start FastAPI to chat about a job.";
+    "Select a job on the left to read the description. Run npm run dev to chat about a job.";
   $("chat-form").remove();
 }
 
