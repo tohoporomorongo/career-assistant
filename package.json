@@ -12,6 +12,7 @@
     "typecheck": "npm run typecheck --workspace services/api",
     "test": "npm run test --workspace services/api",
     "format": "npm run format --workspace services/api",
-    "format:check": "npm run format:check --workspace services/api"
+    "format:check": "npm run format:check --workspace services/api",
+    "db:seed": "npm run db:seed --workspace services/api"
   }
 }

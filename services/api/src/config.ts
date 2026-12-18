@@ -7,7 +7,6 @@ export const DATA_DIR = join(ROOT, "data");
 export const WEB_DIR = join(ROOT, "web");
 
 export interface ServerOptions {
-  preview: boolean;
   aiPort: number;
 }
 
@@ -22,14 +21,13 @@ function readPort(name: string, fallback: number): number {
 }
 
 export function readConfig() {
-  const preview = process.argv.includes("--preview");
   const withAI = process.argv.includes("--with-ai");
-  const port = readPort("PORT", preview ? 8000 : 3000);
+  const port = readPort("PORT", 3000);
   const aiPort = readPort("AI_PORT", 8000);
 
-  if (!preview && port === aiPort) {
+  if (port === aiPort) {
     throw new Error("PORT and AI_PORT must be different");
   }
 
-  return { port, aiPort, preview, withAI };
+  return { port, aiPort, withAI };
 }

@@ -1,40 +1,36 @@
-import { request, type IncomingMessage, type ServerResponse } from "node:http";
-
+import { request } from "node:http";
+import type { RequestHandler } from "express";
 import { HOST } from "../config.js";
-import { sendError } from "./response.js";
 
-export function forwardToAI(
-  req: IncomingMessage,
-  res: ServerResponse,
-  path: string,
-  port: number,
-): void {
-  const upstream = request({
-    hostname: HOST,
-    port,
-    path,
-    method: "POST",
-    headers: {
-      "Content-Type": req.headers["content-type"] ?? "application/json",
-    },
-  });
-
-  upstream.on("response", (response) => {
-    res.writeHead(response.statusCode ?? 502, {
-      "Content-Type": response.headers["content-type"] ?? "application/json",
+export function forwardToAI(path: string, port: number): RequestHandler {
+  return (req, res) => {
+    const upstream = request({
+      hostname: HOST,
+      port,
+      path,
+      method: "POST",
+      headers: {
+        "Content-Type": req.headers["content-type"] ?? "application/json",
+      },
     });
 
-    // Keep SSE streaming and stop upstream work when the browser disconnects.
-    response.on("error", () => res.destroy());
-    response.pipe(res);
-  });
+    upstream.on("response", (response) => {
+      res.writeHead(response.statusCode ?? 502, {
+        "Content-Type": response.headers["content-type"] ?? "application/json",
+      });
 
-  upstream.on("error", () => {
-    if (!res.destroyed && !res.headersSent) {
-      sendError(res, 502, "AI service unavailable");
-    }
-  });
+      // Keep SSE streaming and stop upstream work when the browser disconnects.
+      response.on("error", () => res.destroy());
+      response.pipe(res);
+    });
 
-  res.on("close", () => upstream.destroy());
-  req.pipe(upstream);
+    upstream.on("error", () => {
+      if (!res.destroyed && !res.headersSent) {
+        res.status(502).json({ detail: "AI service unavailable" });
+      }
+    });
+
+    res.on("close", () => upstream.destroy());
+    req.pipe(upstream);
+  };
 }

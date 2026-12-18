@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import test, { type TestContext } from "node:test";
 import { createApp } from "../src/server.js";
+import { toCard } from "../src/vacancies/catalog.js";
 import type { Vacancy, VacancyCard } from "../src/vacancies/types.js";
 
 async function listen(t: TestContext, server: Server): Promise<number> {
@@ -18,15 +19,14 @@ async function listen(t: TestContext, server: Server): Promise<number> {
   return address.port;
 }
 
-test("job cards, full postings and resume use local data", async (t) => {
-  const base = "http://127.0.0.1:" + (await listen(t, createApp()));
-  async function get<T>(path: string): Promise<T> {
-    const response = await fetch(base + path);
-    assert.equal(response.status, 200);
-    return response.json() as Promise<T>;
-  }
-
-  const cards = await get<VacancyCard[]>("/api/vacancies");
+test("cards contain only summary fields and formatted salaries", async () => {
+  const jobs: Vacancy[] = JSON.parse(
+    await readFile(
+      new URL("../../../data/vacancies.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const cards = jobs.map(toCard);
   assert.ok(cards.length);
   assert.equal(
     cards.find((job) => job.id === 1)?.salary,
@@ -45,30 +45,19 @@ test("job cards, full postings and resume use local data", async (t) => {
       "salary",
       "title",
     ]);
-    const job = await get<Vacancy>("/api/vacancies/" + card.id);
-    assert.equal(job.title, card.title);
-    assert.ok(job.text);
-    assert.ok(card.salary.endsWith("/" + job.salary_period));
   }
-  assert.equal((await fetch(base + "/api/vacancies/-1")).status, 404);
-  assert.deepEqual(await get("/api/resume"), {
+});
+
+test("resume comes from the local Markdown file", async (t) => {
+  const base = "http://127.0.0.1:" + (await listen(t, createApp()));
+  const response = await fetch(base + "/api/resume");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
     text: await readFile(
       new URL("../../../data/resume.md", import.meta.url),
       "utf8",
     ),
   });
-  assert.equal((await fetch(base + "/.env")).status, 404);
-  assert.doesNotMatch(await (await fetch(base)).text(), /data-preview/);
-});
-
-test("offline preview never forwards chat requests", async (t) => {
-  const base =
-    "http://127.0.0.1:" + (await listen(t, createApp({ preview: true })));
-  assert.match(await (await fetch(base)).text(), /data-preview/);
-  assert.equal(
-    (await fetch(base + "/api/chat", { method: "POST" })).status,
-    405,
-  );
 });
 
 test(
@@ -110,3 +99,78 @@ test(
     assert.match((await reader.read()).value ?? "", /done/);
   },
 );
+
+test(
+  "PostgreSQL vacancy CRUD",
+  { skip: process.env.TEST_POSTGRES !== "1" },
+  async (t) => {
+    const base = "http://127.0.0.1:" + (await listen(t, createApp()));
+    const url = base + "/api/vacancies";
+    const job = {
+      title: "Temporary API test",
+      company: "Example",
+      city: "Sydney",
+      format: "remote",
+      salary_from: 100000,
+      salary_to: 120000,
+      salary_period: "year",
+      currency: "AUD",
+      experience: "2 years",
+      text: "Temporary test description",
+    };
+    const request = (method: string, data: unknown) => ({
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    assert.equal(
+      (await fetch(url, request("POST", { ...job, salary_to: 1 }))).status,
+      400,
+    );
+    const created = await fetch(url, request("POST", job));
+    assert.equal(created.status, 201);
+    const { id } = (await created.json()) as Vacancy;
+    assert.ok(Number.isInteger(id));
+    const item = url + "/" + id;
+    try {
+      assert.deepEqual(await (await fetch(item)).json(), { ...job, id });
+      const updated = { ...job, title: "Updated API test" };
+      assert.equal((await fetch(item, request("PUT", updated))).status, 200);
+      const list = (await (await fetch(url)).json()) as VacancyCard[];
+      const card = list.find((row) => row.id === id);
+      assert.equal(card?.title, updated.title);
+      assert.equal(card?.salary, "A$100,000–120,000/year");
+      const catalog = (await (
+        await fetch(base + "/internal/vacancies")
+      ).json()) as Vacancy[];
+      assert.deepEqual(
+        catalog.find((row) => row.id === id),
+        { ...updated, id },
+      );
+    } finally {
+      assert.equal((await fetch(item, { method: "DELETE" })).status, 204);
+    }
+    assert.equal((await fetch(item)).status, 404);
+  },
+);
+
+test("Express serves the UI and rejects invalid writes before querying PostgreSQL", async (t) => {
+  const base = "http://127.0.0.1:" + (await listen(t, createApp()));
+  const page = await fetch(base);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /id="chat-form"/);
+  assert.equal((await fetch(base + "/app.js")).status, 200);
+  assert.equal((await fetch(base + "/.env")).status, 404);
+  const url = base + "/api/vacancies";
+  assert.equal((await fetch(url + "/abc")).status, 404);
+  assert.equal((await fetch(url, { method: "POST", body: "{}" })).status, 415);
+  for (const body of ["{", "{}", JSON.stringify("x".repeat(65536))]) {
+    const response = await fetch(url + "/1", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { detail: "Invalid vacancy data" });
+  }
+});

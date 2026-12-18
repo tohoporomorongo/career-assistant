@@ -1,69 +1,32 @@
-import {
-  createServer,
-  type IncomingMessage,
-  type ServerResponse,
-} from "node:http";
+import { createServer } from "node:http";
+import express from "express";
 
-import type { ServerOptions } from "./config.js";
+import { WEB_DIR, type ServerOptions } from "./config.js";
 import { forwardToAI } from "./http/ai-proxy.js";
-import { sendError, sendJson } from "./http/response.js";
-import { serveAsset } from "./http/static.js";
-import { getResume } from "./resume.js";
-import { findVacancy, listVacancies } from "./vacancies/catalog.js";
+import { handleError, notFound } from "./http/errors.js";
+import { resumeRoutes } from "./resume/routes.js";
+import { listVacancies } from "./vacancies/repository.js";
+import { vacancyRoutes } from "./vacancies/routes.js";
 
-const aiRoutes = new Set(["/api/chat", "/api/vacancies/analyze"]);
+export function createApp({ aiPort = 8000 }: Partial<ServerOptions> = {}) {
+  const app = express();
+  app.disable("x-powered-by");
 
-async function route(
-  req: IncomingMessage,
-  res: ServerResponse,
-  options: ServerOptions,
-) {
-  const path = req.url?.split("?")[0] ?? "/";
-
-  if (!options.preview && req.method === "POST" && aiRoutes.has(path)) {
-    return forwardToAI(req, res, path, options.aiPort);
-  }
-
-  if (req.method !== "GET") {
-    return sendError(res, 405, "Method not allowed");
-  }
-
-  if (path === "/api/resume") {
-    return sendJson(res, await getResume());
-  }
-
-  if (path === "/api/vacancies") {
-    return sendJson(res, await listVacancies());
-  }
-
-  const match = path.match(/^\/api\/vacancies\/(-?\d+)$/);
-  if (match) {
-    const job = await findVacancy(Number(match[1]));
-    if (!job) {
-      return sendError(res, 404, "Vacancy not found");
-    }
-    return sendJson(res, job);
-  }
-
-  return serveAsset(res, path, options.preview);
-}
-
-export function createApp({
-  preview = false,
-  aiPort = 8000,
-}: Partial<ServerOptions> = {}) {
-  return createServer(async (req, res) => {
-    try {
-      await route(req, res, { preview, aiPort });
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "ENOENT"
-      ) {
-        return sendError(res, 404, "File not found");
-      }
-      sendError(res, 500, "Could not load application data");
-    }
+  // Forward the original request stream before any JSON parsing.
+  app.post("/api/chat", forwardToAI("/api/chat", aiPort));
+  app.post(
+    "/api/vacancies/analyze",
+    forwardToAI("/api/vacancies/analyze", aiPort),
+  );
+  app.get("/internal/vacancies", async (_req, res) => {
+    res.json(await listVacancies());
   });
+
+  app.use("/api/vacancies", vacancyRoutes);
+  app.use("/api/resume", resumeRoutes);
+
+  app.use(express.static(WEB_DIR));
+  app.use(notFound);
+  app.use(handleError);
+  return createServer(app);
 }

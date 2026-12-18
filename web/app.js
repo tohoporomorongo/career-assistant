@@ -1,5 +1,4 @@
 const API = "/api";
-const preview = document.documentElement.hasAttribute("data-preview");
 const $ = (id) => document.getElementById(id);
 
 const history = []; // Conversation history: [{role: "user" | "assistant", content: "..."}]
@@ -39,15 +38,9 @@ async function openVacancy(id) {
   hideError();
   try {
     const job = await getJson(`/vacancies/${id}`);
-    if (preview) {
-      $("messages").replaceChildren();
-      addBubble("assistant", job.text);
-      $("messages").scrollTop = 0;
-    } else {
-      if ($("input").value.trim() && !confirm("Replace your draft with this job description?")) return;
-      $("input").value = `Summarize the key requirements and suggest interview questions for this role.\n\n${job.text}`;
-      $("input").focus();
-    }
+    if ($("input").value.trim() && !confirm("Replace your draft with this job description?")) return;
+    $("input").value = `Summarize the key requirements and suggest interview questions for this role.\n\n${job.text}`;
+    $("input").focus();
   } catch (error) {
     showError(error.message);
   }
@@ -94,28 +87,24 @@ async function loadVacancies() {
           <span class="meta">${escapeHtml(job.company)} · ${escapeHtml(job.salary)} · ${escapeHtml(job.format)} · ${escapeHtml(job.city)}</span>
         </button>`;
       const toggle = li.querySelector(".job");
-      if (preview) {
-        toggle.onclick = () => openVacancy(job.id);
-      } else {
-        const actions = document.createElement("div");
-        actions.className = "job-actions";
-        actions.id = `actions-${job.id}`;
-        actions.hidden = true;
-        actions.innerHTML = `
-          <button type="button" data-act="compare">Compare with resume</button>
-          <button type="button" data-act="ask">Discuss in chat</button>
-          <div class="comparison" aria-live="polite"></div>`;
-        toggle.setAttribute("aria-controls", actions.id);
-        toggle.setAttribute("aria-expanded", "false");
-        toggle.onclick = () => {
-          actions.hidden = !actions.hidden;
-          toggle.setAttribute("aria-expanded", String(!actions.hidden));
-        };
-        const compare = actions.querySelector('[data-act="compare"]');
-        compare.onclick = () => compareVacancy(job.id, compare, actions.querySelector(".comparison"));
-        actions.querySelector('[data-act="ask"]').onclick = () => openVacancy(job.id);
-        li.appendChild(actions);
-      }
+      const actions = document.createElement("div");
+      actions.className = "job-actions";
+      actions.id = `actions-${job.id}`;
+      actions.hidden = true;
+      actions.innerHTML = `
+        <button type="button" data-act="compare">Compare with resume</button>
+        <button type="button" data-act="ask">Discuss in chat</button>
+        <div class="comparison" aria-live="polite"></div>`;
+      toggle.setAttribute("aria-controls", actions.id);
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.onclick = () => {
+        actions.hidden = !actions.hidden;
+        toggle.setAttribute("aria-expanded", String(!actions.hidden));
+      };
+      const compare = actions.querySelector('[data-act="compare"]');
+      compare.onclick = () => compareVacancy(job.id, compare, actions.querySelector(".comparison"));
+      actions.querySelector('[data-act="ask"]').onclick = () => openVacancy(job.id);
+      li.appendChild(actions);
       $("vacancies").appendChild(li);
     }
   } catch (error) {
@@ -216,13 +205,6 @@ $("input").addEventListener("keydown", (e) => {
   }
 });
 document.querySelectorAll(".prompt").forEach((b) => (b.onclick = () => send(b.textContent)));
-
-if (preview) {
-  document.querySelector("header p").textContent = "Local job preview";
-  document.querySelector(".hint").textContent =
-    "Select a job on the left to read the description. Run npm run dev to chat about a job.";
-  $("chat-form").remove();
-}
 
 getJson("/resume")
   .then(({ text }) => { $("resume").textContent = text; })
