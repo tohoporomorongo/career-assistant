@@ -1,13 +1,15 @@
-import json
+import os
 
-from .config import DATA_DIR
+import httpx
 
-VACANCIES_FILE = DATA_DIR / "vacancies.json"
 CURRENCY_SYMBOLS = {"AUD": "A$", "USD": "US$", "EUR": "€"}
 
 
 def load_vacancies() -> list[dict]:
-    return json.loads(VACANCIES_FILE.read_text(encoding="utf-8"))
+    port = int(os.getenv("CAREER_API_PORT", "3000"))
+    response = httpx.get(f"http://127.0.0.1:{port}/internal/vacancies", timeout=3, trust_env=False)
+    response.raise_for_status()
+    return response.json()
 
 
 def format_salary(vacancy: dict) -> str:

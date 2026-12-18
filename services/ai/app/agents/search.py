@@ -1,5 +1,6 @@
 from typing import Literal
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ..catalog import load_vacancies, vacancy_card
@@ -61,5 +62,9 @@ def search_vacancies(arguments: str) -> dict:
         if low is not None and high is not None and low > high:
             return {"error": "The lower salary bound exceeds the upper bound."}
 
-    jobs = [vacancy_card(job) for job in load_vacancies() if matches(job, filters)]
+    try:
+        catalog = load_vacancies()
+    except httpx.HTTPError:
+        return {"error": "The vacancy catalog is unavailable."}
+    jobs = [vacancy_card(job) for job in catalog if matches(job, filters)]
     return {"count": len(jobs), "jobs": jobs}

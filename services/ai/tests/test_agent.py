@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from openai import AsyncOpenAI
 
 from app.agents.search import search_vacancies
+from app.config import DATA_DIR
 
 with patch.dict(os.environ, OPENAI_API_KEY="test-only"):
     from app.main import app
@@ -22,7 +23,13 @@ def filters(**overrides):
     return json.dumps({**values, **overrides})
 
 
-class SearchTests(unittest.TestCase):
+class CatalogTestCase(unittest.TestCase):
+    def setUp(self):
+        jobs = json.loads((DATA_DIR / "vacancies.json").read_text(encoding="utf-8"))
+        self.enterContext(patch("app.agents.search.load_vacancies", return_value=jobs))
+
+
+class SearchTests(CatalogTestCase):
     def test_remote_starting_salary(self):
         jobs = search_vacancies(filters())["jobs"]
         self.assertEqual([job["id"] for job in jobs], [8, 18])
@@ -39,7 +46,7 @@ class SearchTests(unittest.TestCase):
             self.assertIn("error", search_vacancies(args))
 
 
-class AgentTests(unittest.TestCase):
+class AgentTests(CatalogTestCase):
     def simulate(self, searches, failures=None):
         requests = []
         failures = failures or {}

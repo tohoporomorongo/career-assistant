@@ -14,7 +14,14 @@ export function startPython(port: number, server: Server): void {
     "--port",
     String(port),
   ];
-  const python = spawn("uv", args, { cwd: ROOT, stdio: "inherit" });
+  const address = server.address();
+  if (!address || typeof address === "string")
+    throw new Error("API is not listening");
+  const python = spawn("uv", args, {
+    cwd: ROOT,
+    stdio: "inherit",
+    env: { ...process.env, CAREER_API_PORT: String(address.port) },
+  });
 
   python.on("error", (error) => console.error(error.message));
   python.on("close", (code) => {
