@@ -5,9 +5,14 @@ import httpx
 CURRENCY_SYMBOLS = {"AUD": "A$", "USD": "US$", "EUR": "€"}
 
 
-def load_vacancies() -> list[dict]:
+def load_vacancies(city: str | None = None) -> list[dict]:
     port = int(os.getenv("CAREER_API_PORT", "3000"))
-    response = httpx.get(f"http://127.0.0.1:{port}/internal/vacancies", timeout=3, trust_env=False)
+    response = httpx.get(
+        f"http://127.0.0.1:{port}/internal/vacancies",
+        params={"city": city} if city else {},
+        timeout=3,
+        trust_env=False,
+    )
     response.raise_for_status()
     return response.json()
 

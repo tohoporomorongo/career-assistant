@@ -95,7 +95,11 @@ Run `docker compose stop db` to stop PostgreSQL and keep the data in the named v
 
 ## Vacancy CRUD
 
-Use http://127.0.0.1:3000/api/vacancies in Postman. For POST and PUT send a JSON object with all fields from one data/vacancies.json entry except id. The database generates the id.
+Use http://127.0.0.1:3000/api/vacancies in Postman. For POST send a JSON object with all fields from one data/vacancies.json entry except id. PostgreSQL generates the id and starts version at 1.
+
+For existing databases, run `npm run db:seed` once to apply the schema changes. Existing rows keep their data. Use `GET /api/vacancies?city=Sydney` to filter cards by city (case insensitive). The agent passes the same filter to the internal endpoint. The index on (lower(city), id) supports lookup and ordering. PostgreSQL may choose a scan for small tables or common cities.
+
+To test optimistic locking, fetch a full vacancy by id, remove id from the body and keep version. Send two PUT requests with different titles and the same version. The first returns the updated posting with an incremented version. The second returns 409. Reload the current posting and resolve the conflict before resubmitting. A missing or invalid version returns 400. A missing record returns 404. Direct SQL edits must also increment version to invalidate earlier copies. DELETE still operates by id alone.
 
 | Method | Path | Result |
 | --- | --- | --- |

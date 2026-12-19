@@ -26,10 +26,14 @@ def filters(**overrides):
 class CatalogTestCase(unittest.TestCase):
     def setUp(self):
         jobs = json.loads((DATA_DIR / "vacancies.json").read_text(encoding="utf-8"))
-        self.enterContext(patch("app.agents.search.load_vacancies", return_value=jobs))
+        self.catalog = self.enterContext(patch("app.agents.search.load_vacancies", return_value=jobs))
 
 
 class SearchTests(CatalogTestCase):
+    def test_city_is_sent_to_api(self):
+        search_vacancies(filters(city="Sydney"))
+        self.catalog.assert_called_once_with(city="Sydney")
+
     def test_remote_starting_salary(self):
         jobs = search_vacancies(filters())["jobs"]
         self.assertEqual([job["id"] for job in jobs], [8, 18])

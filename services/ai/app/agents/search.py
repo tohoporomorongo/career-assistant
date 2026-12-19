@@ -63,7 +63,7 @@ def search_vacancies(arguments: str) -> dict:
             return {"error": "The lower salary bound exceeds the upper bound."}
 
     try:
-        catalog = load_vacancies()
+        catalog = load_vacancies(city=filters.city)
     except httpx.HTTPError:
         return {"error": "The vacancy catalog is unavailable."}
     jobs = [vacancy_card(job) for job in catalog if matches(job, filters)]
