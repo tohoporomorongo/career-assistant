@@ -11,3 +11,9 @@ CREATE TABLE IF NOT EXISTS vacancies (
     experience text NOT NULL,
     text text NOT NULL
 );
+
+-- Also upgrade databases initialized before versioned edits were introduced.
+ALTER TABLE vacancies
+    ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1 CHECK (version > 0);
+
+CREATE INDEX IF NOT EXISTS vacancies_city_id_idx ON vacancies (lower(city), id);

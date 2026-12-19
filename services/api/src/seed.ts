@@ -13,8 +13,11 @@ try {
   await client.query(schema);
   const result = await client.query(
     `
-    INSERT INTO vacancies
-    SELECT * FROM json_populate_recordset(NULL::vacancies, $1)
+    INSERT INTO vacancies (id, title, company, city, format, salary_from, salary_to,
+                           currency, salary_period, experience, text)
+    SELECT id, title, company, city, format, salary_from, salary_to,
+           currency, salary_period, experience, text
+    FROM json_populate_recordset(NULL::vacancies, $1)
     WHERE NOT EXISTS (SELECT FROM vacancies)
     RETURNING id
   `,
