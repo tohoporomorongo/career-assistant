@@ -129,28 +129,55 @@ test(
     );
     const created = await fetch(url, request("POST", job));
     assert.equal(created.status, 201);
-    const { id } = (await created.json()) as Vacancy;
+    const { id, version } = (await created.json()) as Vacancy;
     assert.ok(Number.isInteger(id));
     const item = url + "/" + id;
     try {
-      assert.deepEqual(await (await fetch(item)).json(), { ...job, id });
-      const updated = { ...job, title: "Updated API test" };
-      assert.equal((await fetch(item, request("PUT", updated))).status, 200);
-      const list = (await (await fetch(url)).json()) as VacancyCard[];
+      assert.equal(version, 1);
+      assert.deepEqual(await (await fetch(item)).json(), {
+        ...job,
+        id,
+        version,
+      });
+      assert.equal((await fetch(item, request("PUT", job))).status, 400);
+
+      const attempts = ["First edit", "Second edit"].map((title) =>
+        fetch(item, request("PUT", { ...job, title, version })),
+      );
+      const responses = await Promise.all(attempts);
+      assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
+      const saved = responses.find((r) => r.ok);
+      assert.ok(saved);
+      const updated = (await saved.json()) as Vacancy;
+      assert.equal(updated.version, 2);
+      assert.deepEqual(await (await fetch(item)).json(), updated);
+
+      const list = (await (
+        await fetch(url + "?city=sYdNeY")
+      ).json()) as VacancyCard[];
+      assert.ok(list.every((row) => row.city.toLowerCase() === "sydney"));
       const card = list.find((row) => row.id === id);
       assert.equal(card?.title, updated.title);
       assert.equal(card?.salary, "A$100,000–120,000/year");
       const catalog = (await (
-        await fetch(base + "/internal/vacancies")
+        await fetch(base + "/internal/vacancies?city=sydney")
       ).json()) as Vacancy[];
       assert.deepEqual(
         catalog.find((row) => row.id === id),
-        { ...updated, id },
+        updated,
+      );
+      assert.deepEqual(
+        catalog.map((row) => row.id),
+        list.map((row) => row.id),
       );
     } finally {
       assert.equal((await fetch(item, { method: "DELETE" })).status, 204);
     }
     assert.equal((await fetch(item)).status, 404);
+    assert.equal(
+      (await fetch(item, request("PUT", { ...job, version }))).status,
+      404,
+    );
   },
 );
 

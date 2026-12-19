@@ -18,8 +18,12 @@ export const vacancyInput = z
   })
   .refine((job) => job.salary_to >= job.salary_from, "Invalid salary range");
 
+export const vacancyUpdate = vacancyInput.safeExtend({
+  version: z.int32().positive(),
+});
+export type VacancyUpdate = z.infer<typeof vacancyUpdate>;
 export type VacancyInput = z.infer<typeof vacancyInput>;
-export type Vacancy = VacancyInput & { id: number };
+export type Vacancy = VacancyUpdate & { id: number };
 
 export type VacancyCard = Pick<
   Vacancy,
