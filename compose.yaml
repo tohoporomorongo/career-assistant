@@ -1,4 +1,47 @@
 services:
+  api:
+    image: career-assistant-api:local
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    depends_on:
+      ai:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    environment:
+      CAREER_DB_HOST: db
+      CAREER_DB_PASSWORD: ${CAREER_DB_PASSWORD:?Set CAREER_DB_PASSWORD in .env}
+      AI_HOST: ai
+    ports:
+      - "127.0.0.1:${DOCKER_API_PORT:-3001}:3000"
+    volumes:
+      - ./data/resume.md:/app/data/resume.md:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 4s
+      retries: 3
+      start_interval: 1s
+      start_period: 5s
+
+  ai:
+    image: career-assistant-ai:local
+    build: ./services/ai
+    environment:
+      CAREER_API_HOST: api
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      MODEL: ${MODEL:-gpt-6.1-terra}
+    volumes:
+      - ./data/resume.md:/app/data/resume.md:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+      start_interval: 1s
+
   db:
     image: postgres:16-alpine
     environment:

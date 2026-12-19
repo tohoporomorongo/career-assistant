@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
-export const HOST = "127.0.0.1";
+export const HOST = process.env.API_HOST ?? "127.0.0.1";
+export const AI_HOST = process.env.AI_HOST ?? "127.0.0.1";
 export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const DATA_DIR = join(ROOT, "data");
 export const WEB_DIR = join(ROOT, "web");

@@ -1,11 +1,11 @@
 import { request } from "node:http";
 import type { RequestHandler } from "express";
-import { HOST } from "../config.js";
+import { AI_HOST } from "../config.js";
 
 export function forwardToAI(path: string, port: number): RequestHandler {
   return (req, res) => {
     const upstream = request({
-      hostname: HOST,
+      hostname: AI_HOST,
       port,
       path,
       method: "POST",

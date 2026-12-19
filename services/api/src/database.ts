@@ -8,7 +8,7 @@ const file = join(ROOT, ".env");
 const env = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
 
 export const pool = new Pool({
-  host: "127.0.0.1",
+  host: process.env.CAREER_DB_HOST ?? "127.0.0.1",
   port: 5432,
   database: "career_assistant",
   user: "career",

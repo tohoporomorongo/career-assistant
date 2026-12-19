@@ -48,6 +48,13 @@ test("cards contain only summary fields and formatted salaries", async () => {
   }
 });
 
+test("liveness works without PostgreSQL or FastAPI", async (t) => {
+  const port = await listen(t, createApp());
+  const response = await fetch(`http://127.0.0.1:${port}/live`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "alive" });
+});
+
 test("resume comes from the local Markdown file", async (t) => {
   const base = "http://127.0.0.1:" + (await listen(t, createApp()));
   const response = await fetch(base + "/api/resume");

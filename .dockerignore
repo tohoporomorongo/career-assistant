@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!services/
+!services/api/
+!services/api/package.json
+!services/api/tsconfig*.json
+!services/api/src/
+!services/api/src/**/*.ts
+!web/
+!web/index.html
+!web/style.css
+!web/app.js
