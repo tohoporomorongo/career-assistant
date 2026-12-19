@@ -1,8 +1,9 @@
 import { json, Router, type Request, type Response } from "express";
+import type { ZodType } from "zod";
 
 import { toCard } from "./catalog.js";
 import * as jobs from "./repository.js";
-import type { ZodType } from "zod";
+import { searchFilters } from "./search.js";
 import { vacancyInput, vacancyUpdate } from "./types.js";
 
 function missing(res: Response) {
@@ -37,12 +38,12 @@ vacancyRoutes.param("id", (_req, res, next, value: string) => {
 
 export function listHandler(view: "full" | "cards") {
   return async (req: Request, res: Response) => {
-    const { city } = req.query;
-    if (city !== undefined && (typeof city !== "string" || !city.trim())) {
-      res.status(400).json({ detail: "Expected one city name" });
+    const filters = searchFilters.safeParse(req.query);
+    if (!filters.success) {
+      res.status(400).json({ detail: filters.error.issues[0]?.message });
       return;
     }
-    const list = await jobs.listVacancies(city?.trim());
+    const list = await jobs.listVacancies(filters.data);
     res.json(view === "full" ? list : list.map(toCard));
   };
 }

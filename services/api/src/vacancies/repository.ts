@@ -1,17 +1,10 @@
 import { pool } from "../database.js";
 import type { Vacancy, VacancyInput, VacancyUpdate } from "./types.js";
 
-export async function listVacancies(city?: string) {
-  if (city) {
-    const { rows } = await pool.query<Vacancy>(
-      "SELECT * FROM vacancies WHERE lower(city) = lower($1) ORDER BY id",
-      [city],
-    );
-    return rows;
-  }
-  const { rows } = await pool.query<Vacancy>(
-    "SELECT * FROM vacancies ORDER BY id",
-  );
+import { vacancyQuery, type SearchFilters } from "./search.js";
+
+export async function listVacancies(filters: SearchFilters) {
+  const { rows } = await pool.query<Vacancy>(vacancyQuery(filters));
   return rows;
 }
 

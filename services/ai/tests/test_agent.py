@@ -9,7 +9,6 @@ from fastapi.testclient import TestClient
 from openai import AsyncOpenAI
 
 from app.agents.search import search_vacancies
-from app.config import DATA_DIR
 
 with patch.dict(os.environ, OPENAI_API_KEY="test-only"):
     from app.main import app
@@ -25,25 +24,28 @@ def filters(**overrides):
 
 class CatalogTestCase(unittest.TestCase):
     def setUp(self):
-        jobs = json.loads((DATA_DIR / "vacancies.json").read_text(encoding="utf-8"))
-        self.catalog = self.enterContext(patch("app.agents.search.load_vacancies", return_value=jobs))
+        self.cards = [{"id": 8, "title": "Node.js Developer"}, {"id": 18, "title": "Node.js Engineer"}]
+        self.catalog = self.enterContext(patch("app.agents.search.load_vacancies", return_value=self.cards))
 
 
 class SearchTests(CatalogTestCase):
-    def test_city_is_sent_to_api(self):
-        search_vacancies(filters(city="Sydney"))
-        self.catalog.assert_called_once_with(city="Sydney")
+    def test_forwards_non_null_filters_and_returns_cards(self):
+        args = filters(city="Sydney", keyword="Express", salary_min=0,
+                       salary_max=150000, starting_salary=False)
+        self.assertEqual(search_vacancies(args), {"count": 2, "jobs": self.cards})
+        self.catalog.assert_called_once_with(json.loads(args))
 
-    def test_remote_starting_salary(self):
-        jobs = search_vacancies(filters())["jobs"]
-        self.assertEqual([job["id"] for job in jobs], [8, 18])
-        self.assertNotIn("text", jobs[0])
+    def test_unspecified_filters_are_omitted(self):
+        search_vacancies(filters())
+        params = self.catalog.call_args.args[0]
+        self.assertNotIn("city", params)
+        self.assertNotIn("keyword", params)
+        self.assertNotIn("salary_max", params)
 
-    def test_inclusive_overlap_and_units(self):
-        args = filters(salary_min=12500, salary_max=12500, period="month", starting_salary=False)
-        self.assertEqual(search_vacancies(args)["count"], 2)
-        self.assertEqual(search_vacancies(filters(salary_min=150000))["count"], 0)
-        self.assertEqual(search_vacancies(filters(currency="USD", salary_min=48000))["count"], 2)
+    def test_rejected_query_is_reported_to_agent(self):
+        response = httpx.Response(400, request=httpx.Request("GET", "http://localhost"))
+        self.catalog.side_effect = httpx.HTTPStatusError("Bad request", request=response.request, response=response)
+        self.assertIn("Invalid", search_vacancies(filters())["error"])
 
     def test_invalid_filters(self):
         for args in (filters(currency=None), filters(period=None), filters(salary_max=100), "{"):

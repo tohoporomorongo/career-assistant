@@ -141,6 +141,38 @@ test(
       });
       assert.equal((await fetch(item, request("PUT", job))).status, 400);
 
+      async function matches(query: string) {
+        const response = await fetch(url + "?" + query);
+        assert.equal(response.status, 200);
+        const cards = (await response.json()) as VacancyCard[];
+        return cards.some((card) => card.id === id);
+      }
+      const pay = "currency=AUD&period=month";
+      assert.ok(
+        await matches("city=sydney&title=API&keyword=EXAMPLE&format=remote"),
+      );
+      assert.ok(await matches("keyword=description"));
+      assert.ok(await matches(pay + "&salary_min=10000&salary_max=10000"));
+      assert.ok(
+        !(await matches(pay + "&salary_min=10000&starting_salary=true")),
+      );
+      assert.ok(
+        await matches(
+          "currency=AUD&period=year&salary_min=100000&starting_salary=true",
+        ),
+      );
+      for (const query of [
+        "format=hybrid",
+        "title=%25",
+        "keyword=_",
+        "currency=USD",
+        "city=Perth",
+        pay + "&salary_max=0",
+        pay + "&salary_min=10001",
+      ]) {
+        assert.equal(await matches(query), false, query);
+      }
+
       const attempts = ["First edit", "Second edit"].map((title) =>
         fetch(item, request("PUT", { ...job, title, version })),
       );
@@ -199,5 +231,25 @@ test("Express serves the UI and rejects invalid writes before querying PostgreSQ
     });
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { detail: "Invalid vacancy data" });
+  }
+});
+
+test("invalid search queries fail before querying PostgreSQL", async (t) => {
+  const url =
+    "http://127.0.0.1:" + (await listen(t, createApp())) + "/api/vacancies?";
+  for (const query of [
+    "city=",
+    "city=a&city=b",
+    "salary_min=1000",
+    "currency=AUD&salary_min=1",
+    "currency=USD&period=month&salary_min=2&salary_max=1",
+    "salary_min=-1&period=year&currency=AUD",
+    "starting_salary=maybe",
+    "format=unknown",
+    "period=week",
+    "currency=ZZZ",
+    "salary_mni=1",
+  ]) {
+    assert.equal((await fetch(url + query)).status, 400, query);
   }
 });

@@ -3,7 +3,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from ..catalog import load_vacancies, vacancy_card
+from ..catalog import load_vacancies
 
 
 class SearchFilters(BaseModel):
@@ -19,29 +19,6 @@ class SearchFilters(BaseModel):
     salary_max: int | None = Field(ge=0, description="Upper bound in whole currency units.")
     starting_salary: bool = Field(
         description="True for a constraint on starting pay. False for overlap with the advertised range."
-    )
-
-
-def matches(job: dict, filters: SearchFilters) -> bool:
-    if filters.title and filters.title.casefold() not in job["title"].casefold():
-        return False
-    if filters.keyword and filters.keyword.casefold() not in job["text"].casefold():
-        return False
-    if filters.city and filters.city.casefold() != job["city"].casefold():
-        return False
-    if filters.format and filters.format != job["format"]:
-        return False
-    if filters.currency and filters.currency != job["currency"]:
-        return False
-
-    # Compare annual amounts, keeping the advertised units for display.
-    job_factor = 12 if job["salary_period"] == "month" else 1
-    query_factor = 12 if filters.period == "month" else 1
-    low = job["salary_from"] * job_factor
-    high = low if filters.starting_salary else job["salary_to"] * job_factor
-    return (
-        (filters.salary_min is None or high >= filters.salary_min * query_factor)
-        and (filters.salary_max is None or low <= filters.salary_max * query_factor)
     )
 
 
@@ -63,8 +40,11 @@ def search_vacancies(arguments: str) -> dict:
             return {"error": "The lower salary bound exceeds the upper bound."}
 
     try:
-        catalog = load_vacancies(city=filters.city)
+        jobs = load_vacancies(filters.model_dump(exclude_none=True))
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 400:
+            return {"error": "Invalid vacancy filters. Check the search arguments."}
+        return {"error": "The vacancy catalog is unavailable."}
     except httpx.HTTPError:
         return {"error": "The vacancy catalog is unavailable."}
-    jobs = [vacancy_card(job) for job in catalog if matches(job, filters)]
     return {"count": len(jobs), "jobs": jobs}
