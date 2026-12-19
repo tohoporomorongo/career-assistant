@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: career-assistant-api:local
+          imagePullPolicy: Never
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          ports:
+            - containerPort: 3000
+          env:
+            - name: AI_HOST
+              value: ai
+            - name: CAREER_DB_HOST
+              value: host.docker.internal
+            - name: CAREER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: database
+                  key: password
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: 3000
+            periodSeconds: 10
+            timeoutSeconds: 2
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 4
+          volumeMounts:
+            - name: resume
+              mountPath: /app/data
+              readOnly: true
+      volumes:
+        - name: resume
+          configMap:
+            name: resume
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  type: NodePort
+  selector:
+    app: api
+  ports:
+    - port: 3000
+      nodePort: 30002
