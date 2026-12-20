@@ -126,18 +126,19 @@ The API reads both files at startup. Restart FastAPI after editing either file.
 
 ## Continuous integration
 
-[GitHub Actions](.github/workflows/ci.yml) runs two independent jobs on pushes to `main` and `codex/**`, on pull requests to `main`, and on manual runs.
+Five independent GitHub Actions workflows run on pushes to `main`, `feature/**`, `fix/**` and `chore/**`, and on pull requests targeting `main`. Each workflow can also be run manually once it is on the default branch.
 
-- The API job checks formatting and TypeScript, builds the server, seeds a disposable PostgreSQL 16 database and runs the full test suite including CRUD.
-- The AI job runs Python 3.13 tests with mocked OpenAI responses. It needs no API key.
-
-Each job builds its Docker image after tests pass. Images stay on the runner. The workflow does not publish images or deploy to Kubernetes.
+- [Formatting](.github/workflows/format.yml) checks TypeScript formatting with Prettier.
+- [Typecheck](.github/workflows/typecheck.yml) checks TypeScript types in the API and tests.
+- [Tests](.github/workflows/tests.yml) runs API tests with a disposable PostgreSQL 16 database and Python tests with mocked OpenAI responses.
+- [Build](.github/workflows/build.yml) compiles the TypeScript API.
+- [Docker](.github/workflows/docker.yml) builds the API and FastAPI images in parallel without publishing them.
 
 ## Development
 
 Run `npm test` for the Node.js routes and streaming proxy. Run `uv run --directory services/ai --locked python -m unittest discover -s tests` for FastAPI and the agent with mocked model responses.
 
-Branch from `main` for each change. Use short-lived branches such as `codex/feature/job-filters` or `codex/fix/chat-timeout`. Open a pull request back to `main` after testing.
+Branch from `main` for each change. Use short-lived branches such as `feature/job-filters` or `fix/chat-timeout`. Open a pull request back to `main` after testing.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) with a short English summary, for example `feat(jobs): filter vacancies by city`, `fix(chat): preserve whitespace between chunks`, or `refactor(api): extract salary formatting`.
 
